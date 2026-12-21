@@ -100,6 +100,11 @@ services:
       redis:
         condition: service_healthy
 
+  frontend:
+    build: ./frontend
+    container_name: slf_frontend
+    restart: unless-stopped
+
   nginx:
     image: nginx:1.27-alpine
     container_name: slf_nginx
@@ -113,6 +118,7 @@ services:
       - metrics_service
       - forecast_service
       - notify_service
+      - frontend
 
 volumes:
   postgres_data:

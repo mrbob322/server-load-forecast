@@ -4,7 +4,7 @@
 
 Система принимает замеры нагрузки серверов (CPU, RAM, диск, сеть), хранит их как временные ряды, сравнивает несколько моделей прогнозирования по точности на отложенной выборке и строит прогноз с доверительной полосой. Дальше прогноз используется для оповещений о возможной перегрузке.
 
-**Статус:** выполнено 10 этапов из 14 — реализован весь backend (авторизация, метрики, прогнозирование, оповещения). Frontend, оценка качества и сдача — этапы 11–14, см. [дорожную карту](docs/roadmap.md).
+**Статус:** выполнено 11 этапов из 14 — реализованы весь backend и каркас веб-интерфейса (вход, регистрация, список серверов, добавление сервера). Графики и прогноз в интерфейсе, оценка качества и сдача — этапы 12–14, см. [дорожную карту](docs/roadmap.md).
 
 ## Возможности
 
@@ -15,11 +15,11 @@
 - автоматический выбор лучшей модели по RMSE, метрики MAE / RMSE / MAPE, 95 % доверительная полоса
 - сохранение и история прогнозов
 - пороговые правила и оповещения: Celery периодически строит прогноз и создаёт оповещение, если он превышает порог
-- *(в плане)* веб-интерфейс на React
+- веб-интерфейс на React: вход и регистрация, список серверов, добавление сервера *(графики и прогноз — этап 12)*
 
 ## Стек
 
-Python, FastAPI, SQLAlchemy, PostgreSQL, numpy / scipy, Redis, Celery, Docker, Nginx. В плане: React, TypeScript.
+Python, FastAPI, SQLAlchemy, PostgreSQL, numpy / scipy, Redis, Celery, Docker, Nginx. Клиент: React, TypeScript, Vite.
 
 ## Архитектура
 
@@ -42,12 +42,14 @@ Python, FastAPI, SQLAlchemy, PostgreSQL, numpy / scipy, Redis, Celery, Docker, N
    ```
    docker compose up --build
    ```
-4. Проверка: http://localhost/health → `ok`.
+4. Проверка: http://localhost/health → `ok`. Веб-интерфейс открывается на http://localhost: зарегистрируйтесь, затем появится список серверов.
 5. Заполнить тестовыми данными (нужен Python и `pip install numpy`):
    ```
    python scripts/seed_data.py
    ```
    Создаётся пользователь `demo@example.com` / `demo123` и три сервера по 60 суток замеров.
+
+Режим разработки клиента (горячая перезагрузка): `cd frontend`, `npm install`, `npm run dev`, адрес http://localhost:5173. Запросы `/api` проходят через Nginx на порту 80, поэтому контейнеры должны быть запущены.
 
 Swagger каждого сервиса: auth — http://localhost:8001/docs, metrics — :8002/docs, forecast — :8003/docs, notify — :8004/docs.
 Токен из `POST /api/auth/login` вставляется в кнопку **Authorize** в Swagger metrics, forecast и notify.
@@ -75,7 +77,7 @@ server-load-forecast/
 │   ├── forecast_service/    модели временных рядов, прогнозы (app/ml — ядро, tests/)
 │   ├── notify_service/      пороги, оповещения, задачи Celery
 │   └── nginx/               конфигурация шлюза
-├── frontend/                React-клиент (этап 11)
+├── frontend/                React-клиент (Vite, TypeScript)
 ├── db/init.sql              схема БД
 ├── docs/                    документация, диаграммы, графики
 ├── scripts/                 seed_data.py, analyze_series.py
