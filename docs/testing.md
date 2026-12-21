@@ -2,6 +2,8 @@
 
 ## 1. Модульные тесты (выполнены)
 
+### forecast_service
+
 Файл [`backend/forecast_service/tests/test_ml.py`](../backend/forecast_service/tests/test_ml.py), запуск:
 
 ```
@@ -18,6 +20,10 @@ python -m unittest discover -s tests -v
 | Подготовка ряда | пропуски заполняются линейной интерполяцией; пустой ряд — ошибка |
 | Конвейер | `auto` выбирает модель с минимальным RMSE и обгоняет скользящее среднее; прогноз и границы в диапазоне 0–100; мало данных и неизвестная модель — ошибки |
 | Генератор | воспроизводимость по seed, значения в допустимых границах |
+
+### notify_service
+
+Файл [`backend/notify_service/tests/test_threshold.py`](../backend/notify_service/tests/test_threshold.py), запуск из `backend/notify_service`: `python -m unittest discover -s tests -v`. Результат: **5 тестов, все пройдены**. Проверяется поиск первой точки прогноза выше порога: превышение, отсутствие превышения, значение ровно на пороге (не считается превышением), пустой прогноз, отбрасывание часового пояса.
 
 ## 2. Проверка API через Swagger (чек-лист)
 
@@ -51,6 +57,18 @@ python -m unittest discover -s tests -v
 | T24 | forecast | `GET /api/forecast/{id}` | 200, точки прогноза | ☐ |
 | T25 | forecast | `DELETE /api/forecast/{id}`, затем `GET` | 204, затем 404 | ☐ |
 | T26 | metrics | `DELETE /api/servers/{id}` | 204, прогнозы сервера тоже удалены | ☐ |
+| T27 | notify | `POST /api/notify/rules` (сервер, `cpu_percent`, порог 80) | 201, `is_active: true` | ☐ |
+| T28 | notify | правило с `threshold: 150` для `cpu_percent` | 422 | ☐ |
+| T29 | notify | правило для чужого сервера | 404 | ☐ |
+| T30 | notify | `POST /api/notify/check?sync=true` при пороге 20 (ниже типичной нагрузки) | 200, `alerts_created: 1`, `errors: []` | ☐ |
+| T31 | notify | повторный `check?sync=true` | `alerts_created: 0` (дубль не создаётся) | ☐ |
+| T32 | notify | `GET /api/notify/alerts` | есть оповещение с `predicted_value` выше порога | ☐ |
+| T33 | notify | `PUT /api/notify/alerts/{id}/read`, затем `GET ...alerts?unread_only=true` | оповещение прочитано и не попадает в список непрочитанных | ☐ |
+| T34 | notify | правило с порогом 99 и `check?sync=true` | `alerts_created: 0` | ☐ |
+| T35 | celery | `POST /api/notify/check` без `sync`, затем `docker compose logs celery_worker` | в логе worker видно выполнение `check_all_rules` | ☐ |
+| T36 | celery | `docker compose logs celery_beat` | beat запущен и отправляет задачу по расписанию | ☐ |
+| T37 | notify | `PUT /api/notify/rules/{id}` с `is_active: false`, затем `check?sync=true` | `checked: 0` | ☐ |
+| T38 | notify | `DELETE /api/notify/rules/{id}` | 204, оповещения этого правила удалены | ☐ |
 
 Найденные при прохождении ошибки записываются в таблицу ниже.
 

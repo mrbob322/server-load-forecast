@@ -4,7 +4,7 @@
 
 Система принимает замеры нагрузки серверов (CPU, RAM, диск, сеть), хранит их как временные ряды, сравнивает несколько моделей прогнозирования по точности на отложенной выборке и строит прогноз с доверительной полосой. Дальше прогноз используется для оповещений о возможной перегрузке.
 
-**Статус:** выполнено 9 этапов из 14 — реализован backend (авторизация, метрики, прогнозирование). Frontend и оповещения — этапы 10–14, см. [дорожную карту](docs/roadmap.md).
+**Статус:** выполнено 10 этапов из 14 — реализован весь backend (авторизация, метрики, прогнозирование, оповещения). Frontend, оценка качества и сдача — этапы 11–14, см. [дорожную карту](docs/roadmap.md).
 
 ## Возможности
 
@@ -14,11 +14,12 @@
 - четыре модели прогноза: сезонный наивный, скользящее среднее, Хольта-Винтерса, авторегрессия на сезонных разностях
 - автоматический выбор лучшей модели по RMSE, метрики MAE / RMSE / MAPE, 95 % доверительная полоса
 - сохранение и история прогнозов
-- *(в плане)* пороги и оповещения через Celery, веб-интерфейс на React
+- пороговые правила и оповещения: Celery периодически строит прогноз и создаёт оповещение, если он превышает порог
+- *(в плане)* веб-интерфейс на React
 
 ## Стек
 
-Python, FastAPI, SQLAlchemy, PostgreSQL, numpy / scipy, Docker, Nginx. В плане: Redis, Celery, React, TypeScript.
+Python, FastAPI, SQLAlchemy, PostgreSQL, numpy / scipy, Redis, Celery, Docker, Nginx. В плане: React, TypeScript.
 
 ## Архитектура
 
@@ -49,15 +50,15 @@ Python, FastAPI, SQLAlchemy, PostgreSQL, numpy / scipy, Docker, Nginx. В пла
    Создаётся пользователь `demo@example.com` / `demo123` и три сервера по 60 суток замеров.
 
 Swagger каждого сервиса: auth — http://localhost:8001/docs, metrics — :8002/docs, forecast — :8003/docs, notify — :8004/docs.
-Токен из `POST /api/auth/login` вставляется в кнопку **Authorize** в Swagger metrics и forecast.
+Токен из `POST /api/auth/login` вставляется в кнопку **Authorize** в Swagger metrics, forecast и notify.
 
 ## Тесты
 
-Модульные тесты ML-части (без БД и Docker):
+Модульные тесты (без БД и Docker):
 
 ```
-cd backend/forecast_service
-python -m unittest discover -s tests -v
+cd backend/forecast_service && python -m unittest discover -s tests -v
+cd ../notify_service && python -m unittest discover -s tests -v
 ```
 
 Анализ ряда и сравнение моделей (строит графики в `docs/figures/`): `pip install numpy matplotlib`, затем `python scripts/analyze_series.py`.
@@ -72,7 +73,7 @@ server-load-forecast/
 │   ├── auth_service/        регистрация, вход, JWT
 │   ├── metrics_service/     серверы, приём и выдача метрик
 │   ├── forecast_service/    модели временных рядов, прогнозы (app/ml — ядро, tests/)
-│   ├── notify_service/      пороги и оповещения (заготовка, этап 10)
+│   ├── notify_service/      пороги, оповещения, задачи Celery
 │   └── nginx/               конфигурация шлюза
 ├── frontend/                React-клиент (этап 11)
 ├── db/init.sql              схема БД
