@@ -54,6 +54,16 @@
 
 Ошибки: `401` — нет или неверен токен; `404` — сервер или прогноз не найден; `409` — сервер с таким именем уже есть; `422` — неверные параметры или мало данных (нужно минимум `2·season + horizon` точек).
 
-## notify_service *(этап 10)*
+## notify_service
 
-Планируются: `POST/GET/DELETE /api/notify/rules` — пороговые правила, `GET /api/notify/alerts` — оповещения, `PUT /api/notify/alerts/{id}/read` — отметка о прочтении.
+| Метод | Путь | Описание |
+|---|---|---|
+| POST | `/api/notify/rules` | создать правило: `{"server_id": 1, "metric": "cpu_percent", "threshold": 80}` |
+| GET | `/api/notify/rules` | правила пользователя, фильтр `server_id` |
+| PUT | `/api/notify/rules/{id}` | изменить порог или включить и выключить (`is_active`) |
+| DELETE | `/api/notify/rules/{id}` | удалить правило |
+| GET | `/api/notify/alerts` | оповещения, новые первыми; `unread_only=true` — только непрочитанные |
+| PUT | `/api/notify/alerts/{id}/read` | отметить прочитанным |
+| POST | `/api/notify/check` | проверить правила сейчас: по умолчанию задача уходит в Celery (`task_id`), с `sync=true` выполняется сразу и возвращает `checked`, `alerts_created`, `errors` |
+
+Для процентных метрик порог не больше 100. Чужие серверы, правила и оповещения возвращают 404.
