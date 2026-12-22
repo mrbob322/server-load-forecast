@@ -22,8 +22,8 @@ class ForecastRequest(BaseModel):
     step_minutes: Literal[5, 15, 30, 60] = Field(60, description="Шаг ряда, мин")
     model: ModelName = Field("auto", description="auto — выбрать лучшую модель по RMSE")
     season: int | None = Field(
-        None, ge=2, le=1000,
-        description="Длина сезона в шагах. По умолчанию — одни сутки (1440 / step_minutes)",
+        None, ge=2, le=3000,
+        description="Длина сезона в шагах. По умолчанию — неделя, если данных хватает (две недели + горизонт), иначе сутки",
     )
     history_days: int = Field(30, ge=2, le=365, description="Сколько последних дней истории использовать")
 

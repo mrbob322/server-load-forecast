@@ -31,12 +31,13 @@ def _prepare(db: Session, user_id: int, req: ForecastRequest):
     if last_ts is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "У сервера нет накопленных метрик")
 
-    season = req.season or (1440 // req.step_minutes)
     since = last_ts - timedelta(days=req.history_days)
     rows = repo.load_series(db, req.server_id, req.metric.value, req.step_minutes, since)
     if not rows:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Нет данных по выбранной метрике")
     timestamps, values, filled = to_regular_grid(rows, req.step_minutes)
+    # Сезон не задан: неделя, если данных хватает, иначе сутки
+    season = req.season or pipeline.default_season(req.step_minutes, len(values), req.horizon)
     return timestamps, values, season
 
 
