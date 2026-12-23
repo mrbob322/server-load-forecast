@@ -3,6 +3,8 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { checkNow, createRule, deleteRule, listAlerts, listRules, markAlertRead, updateRule } from "../api/notify";
 import { errorText, formatNumber, formatTs } from "../format";
 import { Alert, METRICS, MetricName, Rule, Server, metricInfo } from "../types";
+import Icon from "./Icon";
+import { useToast } from "./Toast";
 
 interface Props {
   server: Server;
@@ -10,6 +12,7 @@ interface Props {
 }
 
 export default function AlertsPanel({ server, onRulesChanged }: Props) {
+  const toast = useToast();
   const [rules, setRules] = useState<Rule[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [metric, setMetric] = useState<MetricName>("cpu_percent");
@@ -32,12 +35,13 @@ export default function AlertsPanel({ server, onRulesChanged }: Props) {
     reload();
   }, [reload]);
 
-  async function guarded(action: () => Promise<unknown>, changesRules: boolean) {
+  async function guarded(action: () => Promise<unknown>, changesRules: boolean, message?: string) {
     setError("");
     try {
       await action();
       await reload();
       if (changesRules) onRulesChanged();
+      if (message) toast.success(message);
     } catch (e) {
       setError(errorText(e, "Операция не выполнена"));
     }
@@ -54,7 +58,7 @@ export default function AlertsPanel({ server, onRulesChanged }: Props) {
       setError("Для процентных метрик порог не больше 100");
       return;
     }
-    guarded(() => createRule({ server_id: server.id, metric, threshold: value }), true);
+    guarded(() => createRule({ server_id: server.id, metric, threshold: value }), true, "Правило добавлено");
   }
 
   async function runCheck() {
@@ -65,6 +69,8 @@ export default function AlertsPanel({ server, onRulesChanged }: Props) {
       const r = await checkNow();
       const errors = r.errors.length > 0 ? `, ошибок: ${r.errors.length} (${r.errors[0]})` : "";
       setCheckInfo(`Проверено правил: ${r.checked}, создано оповещений: ${r.alerts_created}${errors}`);
+      if (r.alerts_created > 0) toast.info(`Новых оповещений: ${r.alerts_created}`);
+      else toast.success("Проверка выполнена, превышений порога нет");
       await reload();
     } catch (e) {
       setError(errorText(e, "Не удалось выполнить проверку"));
@@ -75,11 +81,15 @@ export default function AlertsPanel({ server, onRulesChanged }: Props) {
 
   return (
     <section className="panel">
-      <h2>Оповещения</h2>
+      <h2 className="bar">
+        <Icon name="warning" size={16} /> Оповещения
+      </h2>
+      <div className="panel-body">
 
       <h3>Пороговые правила</h3>
       {rules.length === 0 && <p className="state">Правил пока нет. Добавьте порог, и система предупредит, если прогноз его превысит.</p>}
       {rules.length > 0 && (
+        <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
@@ -100,11 +110,11 @@ export default function AlertsPanel({ server, onRulesChanged }: Props) {
                     className="check"
                     checked={r.is_active}
                     aria-label="Правило активно"
-                    onChange={() => guarded(() => updateRule(r.id, { is_active: !r.is_active }), true)}
+                    onChange={() => guarded(() => updateRule(r.id, { is_active: !r.is_active }), true, r.is_active ? "Правило выключено" : "Правило включено")}
                   />
                 </td>
                 <td className="actions">
-                  <button className="btn outline small" onClick={() => guarded(() => deleteRule(r.id), true)}>
+                  <button className="btn outline small" onClick={() => guarded(() => deleteRule(r.id), true, "Правило удалено")}>
                     Удалить
                   </button>
                 </td>
@@ -112,6 +122,7 @@ export default function AlertsPanel({ server, onRulesChanged }: Props) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       <form className="controls rule-form" onSubmit={addRule}>
@@ -142,6 +153,7 @@ export default function AlertsPanel({ server, onRulesChanged }: Props) {
       <h3>Список оповещений</h3>
       {alerts.length === 0 && <p className="state">Оповещений нет.</p>}
       {alerts.length > 0 && (
+        <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
@@ -165,7 +177,7 @@ export default function AlertsPanel({ server, onRulesChanged }: Props) {
                 <td>{a.is_read ? "прочитано" : "новое"}</td>
                 <td className="actions">
                   {!a.is_read && (
-                    <button className="btn outline small" onClick={() => guarded(() => markAlertRead(a.id), false)}>
+                    <button className="btn outline small" onClick={() => guarded(() => markAlertRead(a.id), false, "Оповещение отмечено прочитанным")}>
                       Прочитано
                     </button>
                   )}
@@ -174,7 +186,9 @@ export default function AlertsPanel({ server, onRulesChanged }: Props) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
+      </div>
     </section>
   );
 }
