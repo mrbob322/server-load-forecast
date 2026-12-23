@@ -5,7 +5,9 @@ import { getSeries } from "../api/metrics";
 import { listRules } from "../api/notify";
 import { errorText, formatNumber, formatTs, parseTs, stepsLabel, toApiTs } from "../format";
 import { Forecast, ForecastShort, METRICS, MetricName, ModelInfo, Rule, SeriesPoint, Server, Summary, metricInfo } from "../types";
+import Icon from "./Icon";
 import LineChart from "./LineChart";
+import { useToast } from "./Toast";
 
 interface Props {
   server: Server;
@@ -23,6 +25,7 @@ const DEFAULT_MODELS: ModelInfo[] = [
 const HOUR = 3600e3;
 
 export default function ForecastPanel({ server, summary, rulesVersion }: Props) {
+  const toast = useToast();
   const [metric, setMetric] = useState<MetricName>("cpu_percent");
   const [horizon, setHorizon] = useState(72);
   const [model, setModel] = useState("auto");
@@ -107,6 +110,7 @@ export default function ForecastPanel({ server, summary, rulesVersion }: Props) 
     try {
       const forecast = await runForecast({ server_id: server.id, metric, horizon, model });
       setResult(forecast);
+      toast.success(`Прогноз построен, модель: ${forecast.model}`);
       if (savedOpen) refreshSaved();
     } catch (e) {
       setError(errorText(e, "Не удалось построить прогноз"));
@@ -132,6 +136,7 @@ export default function ForecastPanel({ server, summary, rulesVersion }: Props) 
     try {
       await deleteForecast(id);
       if (result?.id === id) setResult(null);
+      toast.info("Прогноз удалён");
       refreshSaved();
     } catch (e) {
       setError(errorText(e, "Не удалось удалить прогноз"));
@@ -143,6 +148,10 @@ export default function ForecastPanel({ server, summary, rulesVersion }: Props) 
 
   return (
     <section className="panel">
+      <h2 className="bar">
+        <Icon name="perf_center" size={16} /> Прогноз нагрузки
+      </h2>
+      <div className="panel-body">
       <div className="controls">
         <label>
           Метрика
@@ -226,6 +235,7 @@ export default function ForecastPanel({ server, summary, rulesVersion }: Props) 
           {saved === null && <p className="state">Загрузка…</p>}
           {saved !== null && saved.length === 0 && <p className="state">Сохранённых прогнозов пока нет.</p>}
           {saved !== null && saved.length > 0 && (
+            <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
@@ -259,9 +269,11 @@ export default function ForecastPanel({ server, summary, rulesVersion }: Props) 
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}
+      </div>
     </section>
   );
 }

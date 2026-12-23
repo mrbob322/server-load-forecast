@@ -5,7 +5,8 @@ import { ApiError } from "../api/client";
 import { getServer, getSummary } from "../api/servers";
 import AlertsPanel from "../components/AlertsPanel";
 import ForecastPanel from "../components/ForecastPanel";
-import Header from "../components/Header";
+import Icon from "../components/Icon";
+import Layout from "../components/Layout";
 import { errorText, formatNumber, formatTs } from "../format";
 import { MetricStat, Server, Summary } from "../types";
 
@@ -41,32 +42,46 @@ export default function ServerPage() {
       ]
     : [];
 
+  const title = server ? `${server.name} — Прогноз нагрузки` : "Сервер";
+
   return (
-    <>
-      <Header title={server ? `${server.name} — Прогноз нагрузки` : "Сервер"} />
-      <main className="page wide">
-        <p>
-          <Link to="/servers">← К списку серверов</Link>
-        </p>
-        {error && <p className="state error">{error}</p>}
-        {!error && !server && <p className="state">Загрузка…</p>}
+    <Layout
+      title={title}
+      crumbs={[{ label: "Серверы", to: "/servers" }, { label: server ? server.name : "Сервер" }]}
+    >
+      <p className="back">
+        <Link to="/servers">
+          <i className="fa fa-arrow-left" aria-hidden="true" /> К списку серверов
+        </Link>
+      </p>
+      {error && <p className="state error">{error}</p>}
+      {!error && !server && <p className="state">Загрузка…</p>}
 
-        {server && summary && (
-          <>
-            <section className="card info">
-              <p>
-                <b>Хост:</b> {server.hostname ?? "—"} · <b>Описание:</b> {server.description ?? "—"}
-              </p>
-              <p>
-                <b>Замеров:</b> {summary.points_count} · <b>Период (UTC):</b> {formatTs(summary.first_ts)} — {formatTs(summary.last_ts)}
-              </p>
-            </section>
+      {server && summary && (
+        <>
+          <section className="panel">
+            <div className="panel-body server-info">
+              <Icon name="pc_1" size={48} />
+              <div>
+                <p>
+                  <b>Хост:</b> {server.hostname ?? "—"} · <b>Описание:</b> {server.description ?? "—"}
+                </p>
+                <p>
+                  <b>Замеров:</b> {summary.points_count} · <b>Период (UTC):</b> {formatTs(summary.first_ts)} —{" "}
+                  {formatTs(summary.last_ts)}
+                </p>
+              </div>
+            </div>
+          </section>
 
-            <ForecastPanel server={server} summary={summary} rulesVersion={rulesVersion} />
-            <AlertsPanel server={server} onRulesChanged={() => setRulesVersion((v) => v + 1)} />
+          <ForecastPanel server={server} summary={summary} rulesVersion={rulesVersion} />
+          <AlertsPanel server={server} onRulesChanged={() => setRulesVersion((v) => v + 1)} />
 
-            <details className="panel">
-              <summary>Сводка по замерам</summary>
+          <details className="panel">
+            <summary className="bar">
+              <Icon name="cal_1" size={16} /> Сводка по замерам
+            </summary>
+            <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
@@ -85,10 +100,10 @@ export default function ServerPage() {
                   ))}
                 </tbody>
               </table>
-            </details>
-          </>
-        )}
-      </main>
-    </>
+            </div>
+          </details>
+        </>
+      )}
+    </Layout>
   );
 }

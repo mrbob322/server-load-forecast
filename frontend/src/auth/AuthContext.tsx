@@ -7,8 +7,8 @@ import { User } from "../types";
 interface AuthState {
   user: User | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (name: string, email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<User>;
+  signUp: (name: string, email: string, password: string) => Promise<User>;
   signOut: () => void;
 }
 
@@ -39,13 +39,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     await authApi.login(email, password);
-    setUser(await authApi.getMe());
+    const me = await authApi.getMe();
+    setUser(me);
+    return me;
   }, []);
 
   const signUp = useCallback(
     async (name: string, email: string, password: string) => {
       await authApi.register(name, email, password);
-      await signIn(email, password);
+      return signIn(email, password);
     },
     [signIn]
   );
