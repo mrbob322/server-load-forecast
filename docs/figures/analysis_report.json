@@ -1,0 +1,101 @@
+{
+  "points": 1440,
+  "trend_growth_per_day": 0.07781866514445285,
+  "daily_amplitude": 41.569169557253936,
+  "peak_hour": 12,
+  "weekend_mean": 27.594098932889203,
+  "weekday_mean": 37.69528627173211,
+  "acf_lag24": 0.857120336465494,
+  "acf_lag12": -0.5848192573622337,
+  "acf_lag168": 0.8299669459794837,
+  "comparison": [
+    {
+      "horizon": 24,
+      "season": 24,
+      "model": "holt_winters",
+      "mae": 3.3131243971336892,
+      "rmse": 3.952982124794269,
+      "mape": 23.72462351702296
+    },
+    {
+      "horizon": 24,
+      "season": 24,
+      "model": "seasonal_naive",
+      "mae": 3.656354642932023,
+      "rmse": 4.779450654961181,
+      "mape": 39.486738471676894
+    },
+    {
+      "horizon": 24,
+      "season": 24,
+      "model": "seasonal_ar",
+      "mae": 4.749646240828047,
+      "rmse": 5.419410809147747,
+      "mape": 37.86463357825103
+    },
+    {
+      "horizon": 24,
+      "season": 24,
+      "model": "moving_average",
+      "mae": 13.156635740582992,
+      "rmse": 15.180017946047274,
+      "mape": 120.37041654044725
+    },
+    {
+      "horizon": 72,
+      "season": 24,
+      "model": "holt_winters",
+      "mae": 7.941053522671101,
+      "rmse": 9.326126448968497,
+      "mape": 49.14757715709162
+    },
+    {
+      "horizon": 72,
+      "season": 24,
+      "model": "seasonal_ar",
+      "mae": 8.368840599343784,
+      "rmse": 9.754007668608482,
+      "mape": 49.46533546210701
+    },
+    {
+      "horizon": 72,
+      "season": 24,
+      "model": "seasonal_naive",
+      "mae": 8.920939871166373,
+      "rmse": 10.389451157582899,
+      "mape": 54.98533033031027
+    },
+    {
+      "horizon": 72,
+      "season": 24,
+      "model": "moving_average",
+      "mae": 13.956914548456432,
+      "rmse": 17.15806486790693,
+      "mape": 105.48585631994503
+    },
+    {
+      "horizon": 72,
+      "season": 168,
+      "model": "holt_winters",
+      "mae": 3.180029320701753,
+      "rmse": 3.9982725916297905,
+      "mape": 17.977777144752956
+    },
+    {
+      "horizon": 72,
+      "season": 168,
+      "model": "seasonal_naive",
+      "mae": 3.5198126446408313,
+      "rmse": 4.343883082893206,
+      "mape": 17.710112180780488
+    },
+    {
+      "horizon": 72,
+      "season": 168,
+      "model": "seasonal_ar",
+      "mae": 3.5318747922249907,
+      "rmse": 4.370075960202273,
+      "mape": 18.357138332288432
+    }
+  ]
+}
